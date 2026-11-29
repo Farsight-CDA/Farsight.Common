@@ -80,6 +80,7 @@ await builder.Build().RunAsync();
 | `[ConfigOption<TValidator>]` | Adds FluentValidation support |
 | `Singleton` (base class) | Registers as singleton + generates constructor injection |
 | `Transient` (base class) | Registers as transient + generates constructor injection |
+| `Scoped` (base class) | Registers once per DI scope + generates constructor injection |
 | `[Inject]` | Auto-wires dependencies into private fields |
 
 ---

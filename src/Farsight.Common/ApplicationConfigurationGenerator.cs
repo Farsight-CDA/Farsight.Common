@@ -121,6 +121,7 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
     {
         Singleton,
         Transient,
+        Scoped,
         Startup
     }
 
@@ -141,33 +142,17 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
             return null;
         }
 
-        var baseType = symbol.BaseType;
-        bool isSingleton = false;
-        bool isTransient = false;
-        bool isStartup = false;
-
-        while(baseType is not null)
+        GeneratedServiceKind? kind = null;
+        for(var baseType = symbol.BaseType; baseType is not null; baseType = baseType.BaseType)
         {
-            if(SharedTypes.HasMetadataName(baseType, SharedTypes.SINGLETON))
+            kind = GetGeneratedServiceKind(baseType);
+            if(kind is not null)
             {
-                isSingleton = true;
                 break;
             }
-            if(SharedTypes.HasMetadataName(baseType, SharedTypes.TRANSIENT))
-            {
-                isTransient = true;
-                break;
-            }
-            if(SharedTypes.HasMetadataName(baseType, SharedTypes.FARSIGHT_STARTUP))
-            {
-                isStartup = true;
-                break;
-            }
-
-            baseType = baseType.BaseType;
         }
 
-        if(!isSingleton && !isTransient && !isStartup)
+        if(kind is null)
         {
             return null;
         }
@@ -231,10 +216,6 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
             serviceTypes.Add(serviceType);
         }
 
-        var kind = isStartup
-            ? GeneratedServiceKind.Startup
-            : isTransient ? GeneratedServiceKind.Transient : GeneratedServiceKind.Singleton;
-
         return new GeneratedServiceModel(
             symbol,
             injectedFields,
@@ -242,9 +223,19 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
             DistinctServiceTypes(serviceTypes),
             diagnostics.ToImmutable(),
             symbol.IsAbstract,
-            kind
+            kind.Value
         );
     }
+
+    private static GeneratedServiceKind? GetGeneratedServiceKind(INamedTypeSymbol type)
+        => type switch
+        {
+            _ when SharedTypes.HasMetadataName(type, SharedTypes.SINGLETON) => GeneratedServiceKind.Singleton,
+            _ when SharedTypes.HasMetadataName(type, SharedTypes.TRANSIENT) => GeneratedServiceKind.Transient,
+            _ when SharedTypes.HasMetadataName(type, SharedTypes.SCOPED) => GeneratedServiceKind.Scoped,
+            _ when SharedTypes.HasMetadataName(type, SharedTypes.FARSIGHT_STARTUP) => GeneratedServiceKind.Startup,
+            _ => null
+        };
 
     private static ImmutableArray<InjectedFieldModel> GetInjectedFields(
         INamedTypeSymbol symbol,
@@ -311,9 +302,7 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
         var baseTypes = new Stack<INamedTypeSymbol>();
         for(var baseType = symbol.BaseType; baseType is not null; baseType = baseType.BaseType)
         {
-            if(SharedTypes.HasMetadataName(baseType, SharedTypes.SINGLETON)
-               || SharedTypes.HasMetadataName(baseType, SharedTypes.TRANSIENT)
-               || SharedTypes.HasMetadataName(baseType, SharedTypes.FARSIGHT_STARTUP))
+            if(GetGeneratedServiceKind(baseType) is not null)
             {
                 break;
             }
@@ -487,9 +476,12 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
             if(!service.IsAbstract)
             {
                 string serviceName = service.TypeSymbol.ToDisplayString();
-                string registrationMethod = service.Kind == GeneratedServiceKind.Transient
-                    ? "AddTransient"
-                    : "AddSingleton";
+                string registrationMethod = service.Kind switch
+                {
+                    GeneratedServiceKind.Transient => "AddTransient",
+                    GeneratedServiceKind.Scoped => "AddScoped",
+                    _ => "AddSingleton"
+                };
                 serviceRegistrations.AppendLine(
                     $"""
                     builder.Services.{registrationMethod}<{serviceName}>();
