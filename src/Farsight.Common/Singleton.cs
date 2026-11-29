@@ -1,4 +1,3 @@
-using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace Farsight.Common;
@@ -8,8 +7,7 @@ namespace Farsight.Common;
 /// </summary>
 /// <param name="provider">The root service provider.</param>
 /// <param name="logger">The logger for this singleton.</param>
-/// <param name="lifetime">The host application lifetime controller.</param>
-public abstract class Singleton(IServiceProvider provider, ILogger logger, IHostApplicationLifetime lifetime) : ISingleton
+public abstract class Singleton(IServiceProvider provider, ILogger logger) : ISingleton
 {
     /// <summary>
     /// The root service provider for resolving framework services.
@@ -20,11 +18,6 @@ public abstract class Singleton(IServiceProvider provider, ILogger logger, IHost
     /// The logger associated with this singleton.
     /// </summary>
     protected readonly ILogger _logger = logger;
-
-    /// <summary>
-    /// The application lifetime used to coordinate shutdown.
-    /// </summary>
-    protected readonly IHostApplicationLifetime _lifetime = lifetime;
 
     /// <summary>
     /// Performs pre-initialization setup work.

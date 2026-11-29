@@ -658,13 +658,20 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
         var parametersList = new List<string>
         {
             "System.IServiceProvider provider",
-            $"Microsoft.Extensions.Logging.ILogger<{typeDeclarationName}> logger",
-            "Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime"
+            $"Microsoft.Extensions.Logging.ILogger<{typeDeclarationName}> logger"
         };
+        var baseArgumentsList = new List<string> { "provider", "logger" };
+        if(service.Kind == GeneratedServiceKind.Startup)
+        {
+            parametersList.Add("Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime");
+            baseArgumentsList.Add("lifetime");
+        }
+
         parametersList.AddRange(service.BaseInjectedFields.Select(f => $"{f.TypeFullName} {f.Name.TrimStart('_')}"));
         parametersList.AddRange(service.InjectedFields.Select(f => $"{f.TypeFullName} {f.Name.TrimStart('_')}"));
+        baseArgumentsList.AddRange(service.BaseInjectedFields.Select(f => f.Name.TrimStart('_')));
         string parameters = String.Join(", ", parametersList);
-        string baseArguments = String.Join(", ", new[] { "provider", "logger", "lifetime" }.Concat(service.BaseInjectedFields.Select(f => f.Name.TrimStart('_'))));
+        string baseArguments = String.Join(", ", baseArgumentsList);
 
         var assignments = new StringBuilder();
         foreach(var field in service.InjectedFields)
