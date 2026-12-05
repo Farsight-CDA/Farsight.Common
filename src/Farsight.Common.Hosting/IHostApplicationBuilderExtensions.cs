@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Console;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Logs;
 using OpenTelemetry.Metrics;
@@ -70,7 +71,7 @@ public static class IHostApplicationBuilderExtensions
         }
 
         /// <summary>
-        /// Configures OpenTelemetry Prometheus metrics (when <paramref name="metricsListenUrl"/> is set) and OTLP logs (when <paramref name="logsOtlpUrl"/> is set).
+        /// Configures UTC colored console logging, OpenTelemetry Prometheus metrics (when <paramref name="metricsListenUrl"/> is set), and OTLP logs (when <paramref name="logsOtlpUrl"/> is set).
         /// </summary>
         public TBuilder AddFarsightInstrumentation(
             string serviceName,
@@ -81,6 +82,13 @@ public static class IHostApplicationBuilderExtensions
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+
+            _ = builder.Logging.AddSimpleConsole(static options =>
+            {
+                options.UseUtcTimestamp = true;
+                options.IncludeScopes = false;
+                options.ColorBehavior = LoggerColorBehavior.Enabled;
+            });
 
             if(!String.IsNullOrWhiteSpace(metricsListenUrl))
             {
