@@ -1,4 +1,5 @@
 <Solution>
   <Project Path="src/Farsight.Common/Farsight.Common.csproj" />
+  <Project Path="src/Farsight.Common.Hosting/Farsight.Common.Hosting.csproj" />
   <Project Path="src/Farsight.Common.Generator/Farsight.Common.Generator.csproj" Id="4063343d-6237-401d-9c91-cc590dce367a" />
 </Solution>

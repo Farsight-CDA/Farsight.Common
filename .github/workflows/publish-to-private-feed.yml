@@ -23,31 +23,12 @@ jobs:
       - name: Build the project
         run: dotnet build Farsight.Common.slnx --configuration Release --no-restore -warnaserror
 
-      - name: Calculate next package version
-        id: package_version
+      - name: Pack the projects
         shell: bash
         run: |
-          version="$(dotnet msbuild src/Farsight.Common/Farsight.Common.csproj -nologo -getProperty:Version)"
-
-          if [[ -z "$version" ]]; then
-            echo "Could not find Version element in src/Farsight.Common/Farsight.Common.csproj"
-            exit 1
-          fi
-
-          if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)(-.*)?$ ]]; then
-            echo "Unexpected Version format '$version' in src/Farsight.Common/Farsight.Common.csproj"
-            exit 1
-          fi
-
-          base_version="${BASH_REMATCH[1]}"
-          build_number="${{ github.run_number }}"
-          run_attempt="${{ github.run_attempt }}"
-          package_version="$base_version-private.$build_number.$run_attempt"
-
-          echo "version=$package_version" >> "$GITHUB_OUTPUT"
-
-      - name: Pack the project
-        run: dotnet pack src/Farsight.Common --configuration Release --no-build --output ./nupkgs -p:Version=${{ steps.package_version.outputs.version }}
+          version_suffix="private.${{ github.run_number }}.${{ github.run_attempt }}"
+          dotnet pack src/Farsight.Common --configuration Release --no-build --output ./nupkgs --version-suffix "$version_suffix"
+          dotnet pack src/Farsight.Common.Hosting --configuration Release --no-build --output ./nupkgs --version-suffix "$version_suffix"
 
       - name: Publish to private feed
         env:
