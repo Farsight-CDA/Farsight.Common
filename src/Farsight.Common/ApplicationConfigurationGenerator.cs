@@ -13,6 +13,9 @@ namespace Farsight.Common;
 [Generator]
 public class ApplicationConfigurationGenerator : IIncrementalGenerator
 {
+    private static readonly SymbolDisplayFormat _typeNameFormat = SymbolDisplayFormat.FullyQualifiedFormat
+        .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
+
     /// <summary>
     /// Configures the incremental pipelines used by this generator.
     /// </summary>
@@ -100,14 +103,14 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
         {
             if(validatorType is not null)
             {
-                validatorFullName = validatorType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                validatorFullName = validatorType.ToDisplayString(_typeNameFormat);
                 validatorHelperTypeName = BuildConfigOptionValidatorTypeName(symbol);
 
             }
         }
 
         return new ConfigOptionModel(
-            symbol.ToDisplayString(),
+            symbol.ToDisplayString(_typeNameFormat),
             sectionName,
             errorOnUnknownConfiguration,
             bindNonPublicProperties,
@@ -257,7 +260,7 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
                 AddInjectedFieldDiagnostics(symbol, member, diagnostics);
             }
 
-            injectedFields.Add(new InjectedFieldModel(member.Type.ToDisplayString(), member.Name));
+            injectedFields.Add(new InjectedFieldModel(member.Type.ToDisplayString(_typeNameFormat), member.Name));
         }
 
         return injectedFields.ToImmutable();
@@ -385,7 +388,7 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
             {
                 optionRegistrations.AppendLine(
                     $$"""
-                    builder.Services.AddSingleton<Microsoft.Extensions.Options.IValidateOptions<{{classOption.FullName}}>, Farsight.Common.Generated.{{classOption.ValidatorHelperTypeName}}>();
+                    builder.Services.AddSingleton<global::Microsoft.Extensions.Options.IValidateOptions<{{classOption.FullName}}>, global::Farsight.Common.Generated.{{classOption.ValidatorHelperTypeName}}>();
                     """
                 );
 
@@ -475,7 +478,7 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
 
             if(!service.IsAbstract)
             {
-                string serviceName = service.TypeSymbol.ToDisplayString();
+                string serviceName = service.TypeSymbol.ToDisplayString(_typeNameFormat);
                 string registrationMethod = service.Kind switch
                 {
                     GeneratedServiceKind.Transient => "AddTransient",
@@ -492,13 +495,13 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
                 {
                     serviceRegistrations.AppendLine(
                         $"""
-                        builder.Services.AddSingleton<Singleton, {serviceName}>(provider => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{serviceName}>(provider));
+                        builder.Services.AddSingleton<global::Farsight.Common.Singleton, {serviceName}>(provider => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{serviceName}>(provider));
                         """);
                 }
 
                 foreach(var serviceType in service.ServiceTypes)
                 {
-                    string serviceTypeName = serviceType.ToDisplayString();
+                    string serviceTypeName = serviceType.ToDisplayString(_typeNameFormat);
                     serviceRegistrations.AppendLine(
                         $"""
                         builder.Services.{registrationMethod}<{serviceTypeName}, {serviceName}>(provider => global::Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<{serviceName}>(provider));
@@ -657,13 +660,13 @@ public class ApplicationConfigurationGenerator : IIncrementalGenerator
 
         var parametersList = new List<string>
         {
-            "System.IServiceProvider provider",
-            $"Microsoft.Extensions.Logging.ILogger<{typeDeclarationName}> logger"
+            "global::System.IServiceProvider provider",
+            $"global::Microsoft.Extensions.Logging.ILogger<{service.TypeSymbol.ToDisplayString(_typeNameFormat)}> logger"
         };
         var baseArgumentsList = new List<string> { "provider", "logger" };
         if(service.Kind == GeneratedServiceKind.Startup)
         {
-            parametersList.Add("Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime");
+            parametersList.Add("global::Microsoft.Extensions.Hosting.IHostApplicationLifetime lifetime");
             baseArgumentsList.Add("lifetime");
         }
 
