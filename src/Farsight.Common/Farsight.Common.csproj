@@ -15,7 +15,7 @@
 		<Authors>Playwo</Authors>
 		<Description>A library including common utilities and a source generator used by Farsight.</Description>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<VersionPrefix>1.4.0</VersionPrefix>
+		<VersionPrefix>1.4.1</VersionPrefix>
 	</PropertyGroup>
 
 	<ItemGroup>
