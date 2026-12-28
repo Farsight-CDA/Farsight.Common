@@ -71,17 +71,22 @@ public static class IHostApplicationBuilderExtensions
         }
 
         /// <summary>
-        /// Configures UTC colored console logging, OpenTelemetry Prometheus metrics (when <paramref name="metricsListenUrl"/> is set), and OTLP logs (when <paramref name="logsOtlpUrl"/> is set).
+        /// Configures UTC colored console logging and reads the optional <c>Instrumentation</c> section.
+        /// <c>MetricsListenUrl</c> enables Prometheus metrics and <c>LogsOTLPUrl</c> enables OTLP logs.
         /// </summary>
+        /// <param name="serviceName">The OTLP service name and the application meter name.</param>
+        /// <param name="configureMetrics">Configures additional meters and views when metrics are enabled.</param>
         public TBuilder AddFarsightInstrumentation(
             string serviceName,
-            string? metricsListenUrl = null,
-            string? logsOtlpUrl = null,
             Action<MeterProviderBuilder>? configureMetrics = null
         )
         {
             ArgumentNullException.ThrowIfNull(builder);
             ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+
+            var instrumentation = builder.Configuration
+                .GetSection(InstrumentationConfiguration.SECTION_NAME)
+                .Get<InstrumentationConfiguration>(static options => options.ErrorOnUnknownConfiguration = true);
 
             _ = builder.Logging.AddSimpleConsole(static options =>
             {
@@ -90,13 +95,13 @@ public static class IHostApplicationBuilderExtensions
                 options.ColorBehavior = LoggerColorBehavior.Enabled;
             });
 
+            string? metricsListenUrl = instrumentation?.MetricsListenUrl;
             if(!String.IsNullOrWhiteSpace(metricsListenUrl))
             {
                 if(!IsMetricsListenUrl(metricsListenUrl))
                 {
-                    throw new ArgumentException(
-                        "MetricsListenUrl must be a valid HTTP(S) listener URL without user info, query, or fragment.",
-                        nameof(metricsListenUrl)
+                    throw new InvalidOperationException(
+                        "Instrumentation:MetricsListenUrl must be a valid HTTP(S) listener URL without user info, query, or fragment."
                     );
                 }
 
@@ -106,6 +111,7 @@ public static class IHostApplicationBuilderExtensions
                     .WithMetrics(metrics =>
                     {
                         _ = metrics
+                            .AddMeter(serviceName)
                             .AddRuntimeInstrumentation()
                             .AddProcessInstrumentation()
                             .AddAspNetCoreInstrumentation();
@@ -123,14 +129,12 @@ public static class IHostApplicationBuilderExtensions
                     });
             }
 
+            string? logsOtlpUrl = instrumentation?.LogsOTLPUrl;
             if(!String.IsNullOrWhiteSpace(logsOtlpUrl))
             {
                 if(!Uri.TryCreate(logsOtlpUrl, UriKind.Absolute, out var otlpEndpoint) || !IsHttpUrl(otlpEndpoint))
                 {
-                    throw new ArgumentException(
-                        "LogsOtlpUrl must be a valid absolute HTTP(S) URL.",
-                        nameof(logsOtlpUrl)
-                    );
+                    throw new InvalidOperationException("Instrumentation:LogsOTLPUrl must be a valid absolute HTTP(S) URL.");
                 }
 
                 _ = builder.Logging.AddOpenTelemetry(options =>

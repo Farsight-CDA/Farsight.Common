@@ -8,6 +8,7 @@
 		<Features>runtime-async=on</Features>
 		<RootNamespace>Farsight.Common.Hosting</RootNamespace>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
 
 		<PackageId>Farsight.Common.Hosting</PackageId>
 		<Title>Farsight.Common.Hosting</Title>
